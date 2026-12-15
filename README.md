@@ -38,7 +38,11 @@ Do not open the HTML file directly with `file://` because ES modules and authent
 - Monthly calendar with due-date tasks.
 - Goals with editable progress and deletion.
 - Focus and break timer sessions, stored separately so breaks do not inflate focus totals.
-- Overview and basic analytics.
+- Overview and analytics with consistent 7/30/90-day ranges and all-time totals.
+- Smart Daily Planner with priority and due-date suggestions.
+- Seven-day Weekly Review.
+- In-app reminders for overdue/due-soon tasks and goal dates (browser push is not enabled in this build).
+- Editable goals with validated progress.
 - Dark/light theme preference saved per account and on the current device.
 - Privacy Policy and Terms draft pages.
 
@@ -49,6 +53,10 @@ Do not open the HTML file directly with `file://` because ES modules and authent
 - [ ] Add the deployed site URL to Supabase Authentication URL Configuration.
 - [ ] Deploy the `delete-account` Supabase Edge Function and set its server-side service-role secret.
 - [ ] Test sign-up, email confirmation, login, password recovery, profile changes, task CRUD, goals, and focus/break sessions.
+
+## Existing PULSE database
+
+This update is designed to use the existing PULSE tables and user data. Do not rerun `supabase/schema.sql` as part of this update; no schema change is required for the features in this release. Keep your existing `js/config.js` values in your private working copy.
 
 ## Before public launch
 - Replace the placeholder contact email (`hello@pulse.example`).
@@ -79,3 +87,53 @@ If the Edge Function is not deployed, all other profile features can still be us
 ### Privacy-safe duplicate signup behavior
 
 Supabase may intentionally return a generic signup response for an email that already exists, to prevent account enumeration. PULSE therefore uses a privacy-safe message that suggests logging in or using password recovery instead of confirming whether an address belongs to an account.
+
+## Android & browser Web Push notifications
+
+PULSE includes full PWA + Web Push support (`manifest.webmanifest`, `icons/icon-192.png`, `icons/icon-512.png`, `sw.js`, standalone migration, per-type preferences, `notification_logs` deduplication, and the `send-push` Supabase Edge Function).
+
+### 1. Generate VAPID keys
+- **On desktop (Node.js):** run `npx web-push generate-vapid-keys`
+- **On mobile / without terminal:** use a client-side WebCrypto VAPID generator in your browser (e.g. `https://randomkeygen.com/vapid-key`).
+- Copy the **Public Key** into `js/config.js` (`VAPID_PUBLIC_KEY`).
+- Keep the **Private Key** secret on the server only (never put it in browser files).
+
+### 2. Apply the database migration
+Run `supabase/migrations/20261213_push_notifications.sql` in **Supabase Dashboard → SQL Editor** (safe on existing databases; does not alter existing tables or user data). It creates:
+- `public.push_subscriptions` (multi-device per user, RLS-protected)
+- `public.notification_preferences` (5 per-user toggles + timezone offset)
+- `public.scheduled_focus_alerts` (server-side focus/break completion alerts when tabs are closed)
+- `public.notification_logs` (delivery audit and duplicate prevention)
+
+### 3. Deploy the `send-push` Edge Function & Secrets
+1. Deploy `supabase/functions/send-push/index.ts` as an Edge Function named `send-push`.
+2. In **Edge Function Secrets**, set:
+   - `VAPID_PUBLIC_KEY` (same public key as `js/config.js`)
+   - `VAPID_PRIVATE_KEY` (your private key)
+   - `VAPID_SUBJECT` (e.g. `mailto:you@example.com`)
+   - `PUSH_CRON_SECRET` (**required** — a random secret string; `reminders` mode now rejects every call when it is not set)
+   - If the cron call returns `401 Missing authorization header`, deploy the function with `--no-verify-jwt` (the `test` mode still verifies the user's session inside the function, and `reminders` mode is protected by `PUSH_CRON_SECRET`).
+
+### 4. Set up Supabase Cron (scheduled reminders & closed-tab focus alerts)
+In **Supabase Dashboard → SQL Editor** (with `pg_cron` and `pg_net` extensions enabled), schedule `send-push` in `reminders` mode every minute (for focus timer completion + daily task/goal windows):
+```sql
+select cron.schedule(
+  'pulse-push-reminders',
+  '* * * * *',
+  $$
+  select net.http_post(
+    url := 'https://YOUR-PROJECT-REF.supabase.co/functions/v1/send-push',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'x-cron-secret', 'YOUR_PUSH_CRON_SECRET'
+    ),
+    body := '{"mode":"reminders"}'::jsonb
+  );
+  $$
+);
+```
+
+### 5. Test on Android Chrome
+1. Open your HTTPS site (`app.html#settings`) in Android Chrome.
+2. Tap **Enable notifications** and allow permission.
+3. Tap **Send test alert** and confirm the notification arrives even after closing the PULSE tab.

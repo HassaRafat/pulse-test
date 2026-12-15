@@ -1,3 +1,52 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#17191c"><title>Welcome to PULSE</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/style.css"></head>
-<body class="auth-page"><a class="brand auth-brand" href="index.html"><span class="brand-mark">p.</span><span>PULSE</span></a><main class="auth-shell"><section class="auth-aside"><div class="eyebrow"><span class="pulse-dot"></span> YOUR SPACE TO DO GREAT WORK</div><h1>Make room for<br><em>what matters.</em></h1><p>Plan with intention. Find your flow. Make steady progress.</p><div class="auth-aside-art"><div class="auth-orbit orbit-one"></div><div class="auth-orbit orbit-two"></div><div class="auth-center">p.</div><span class="orbit-label label-one">PLAN</span><span class="orbit-label label-two">FOCUS</span><span class="orbit-label label-three">GROW</span></div></section><section class="auth-form-wrap"><div class="auth-form-card"><div class="eyebrow">WELCOME TO YOUR WORKSPACE</div><h2 id="authTitle">Create your account</h2><p class="muted" id="authSubtitle">A little more focus starts here.</p><div class="auth-tabs"><button class="active" id="signupTab">Create account</button><button id="loginTab">Log in</button></div><form id="authForm"><label id="nameField">Your name<input id="fullName" type="text" autocomplete="name" placeholder="Alex Morgan" minlength="2" maxlength="60" required></label><label id="emailField">Email address<input id="email" type="email" autocomplete="email" placeholder="you@example.com" required></label><label id="passwordField">Password<input id="password" type="password" autocomplete="current-password" placeholder="At least 8 characters" minlength="8" required></label><button class="btn btn-primary btn-full" id="authSubmit" type="submit">Create account <span>↗</span></button><button class="text-link auth-forgot" id="forgotLink" type="button">Forgot your password?</button><p class="form-message" id="authMessage" role="status"></p><button class="btn btn-outline btn-full" id="resendBtn" type="button" hidden>Resend confirmation email</button></form><div class="auth-legal">By continuing, you agree to our <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</div></div></section></main><script type="module" src="js/auth.js"></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17191c">
+  <title>Welcome to PULSE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="auth-page">
+  <a class="brand auth-brand" href="index.html"><span class="brand-mark">p.</span><span>PULSE</span></a>
+  <main class="auth-shell">
+    <section class="auth-aside">
+      <div class="eyebrow"><span class="pulse-dot"></span> YOUR SPACE TO DO GREAT WORK</div>
+      <h1>Make room for<br><em>what matters.</em></h1>
+      <p>Plan with intention. Find your flow. Make steady progress.</p>
+      <div class="auth-aside-art" aria-hidden="true">
+        <div class="auth-orbit orbit-one"></div>
+        <div class="auth-orbit orbit-two"></div>
+        <div class="auth-center">p.</div>
+        <span class="orbit-label label-one">PLAN</span>
+        <span class="orbit-label label-two">FOCUS</span>
+        <span class="orbit-label label-three">GROW</span>
+      </div>
+    </section>
+    <section class="auth-form-wrap">
+      <div class="auth-form-card">
+        <div class="eyebrow">WELCOME TO YOUR WORKSPACE</div>
+        <h2 id="authTitle">Create your account</h2>
+        <p class="muted" id="authSubtitle">A little more focus starts here.</p>
+        <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+          <button class="active" id="signupTab" type="button" role="tab" aria-selected="true">Create account</button>
+          <button id="loginTab" type="button" role="tab" aria-selected="false">Log in</button>
+        </div>
+        <form id="authForm">
+          <label id="nameField">Your name<input id="fullName" type="text" autocomplete="name" placeholder="Alex Morgan" minlength="2" maxlength="60" required></label>
+          <label id="emailField">Email address<input id="email" type="email" autocomplete="email" placeholder="you@example.com" required></label>
+          <label id="passwordField">Password<input id="password" type="password" autocomplete="new-password" placeholder="At least 8 characters" minlength="8" required></label>
+          <button class="btn btn-primary btn-full" id="authSubmit" type="submit">Create account <span>↗</span></button>
+          <button class="text-link auth-forgot" id="forgotLink" type="button">Forgot your password?</button>
+          <p class="form-message" id="authMessage" role="status" aria-live="polite"></p>
+          <button class="btn btn-outline btn-full" id="resendBtn" type="button" hidden>Resend confirmation email</button>
+        </form>
+        <div class="auth-legal">By continuing, you agree to our <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</div>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="js/auth.js"></script>
+</body>
+</html>

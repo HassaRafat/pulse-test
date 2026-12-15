@@ -1,36 +1,105 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#17191c">
-  <title>Profile & Account — PULSE</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17191c">
+  <title>Profile &amp; Account — PULSE</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('pulse-theme');
+        if (t !== 'light' && t !== 'dark') {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.dataset.theme = t;
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.content = t === 'light' ? '#f4f0e9' : '#17191c';
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="app-body">
   <div class="profile-page-shell">
-    <header class="profile-page-top"><a class="brand" href="app.html"><span class="brand-mark">p.</span><span>PULSE</span></a><a class="btn btn-outline" href="app.html">← Back to workspace</a></header>
+    <header class="profile-page-top">
+      <a class="brand" href="app.html"><span class="brand-mark">p.</span><span>PULSE</span></a>
+      <div class="profile-top-actions">
+        <button class="icon-btn" id="themeToggle" type="button" title="Toggle theme" aria-label="Toggle theme">◐</button>
+        <a class="btn btn-outline" href="app.html">← Back to workspace</a>
+      </div>
+    </header>
     <main class="profile-page-content">
-      <div class="page-heading"><div><div class="eyebrow">YOUR ACCOUNT</div><h1>Profile & settings<span class="heading-dot">.</span></h1><p>Manage your personal information and keep your account secure.</p></div></div>
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow">YOUR ACCOUNT</div>
+          <h1>Profile &amp; settings<span class="heading-dot">.</span></h1>
+          <p>Manage your personal information and keep your account secure.</p>
+        </div>
+      </div>
       <section class="panel profile-hero">
-        <div class="profile-photo-wrap"><img id="avatarPreview" alt="Profile picture" hidden><div id="avatarFallback" class="profile-avatar-large">P</div></div>
-        <div class="profile-hero-copy"><h2 id="profileHeading">Your profile</h2><p id="profileEmailLabel" class="muted">Loading account…</p><label class="btn btn-outline upload-photo-btn" for="avatarFile">Change photo</label><input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><small class="muted">JPG, PNG or WebP · Maximum 2 MB</small></div>
+        <div class="profile-photo-wrap">
+          <img id="avatarPreview" alt="Profile picture" hidden>
+          <div id="avatarFallback" class="profile-avatar-large">P</div>
+        </div>
+        <div class="profile-hero-copy">
+          <h2 id="profileHeading">Your profile</h2>
+          <p id="profileEmailLabel" class="muted">Loading account…</p>
+          <label class="btn btn-outline upload-photo-btn" for="avatarFile">Change photo</label>
+          <input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+          <small class="muted">JPG, PNG or WebP · Maximum 2 MB</small>
+        </div>
       </section>
       <div class="profile-sections">
-        <section class="panel profile-card"><div class="panel-head"><div><span class="eyebrow">PERSONAL DETAILS</span><h3>Basic information</h3></div></div>
-          <form id="detailsForm"><label>Full name<input id="profileName" type="text" minlength="2" maxlength="60" autocomplete="name" required></label><label>Email address<input id="currentEmail" type="email" disabled></label><button class="btn btn-primary" type="submit" id="saveProfile">Save name</button><p class="form-message" id="detailsMessage" role="status"></p></form>
+        <section class="panel profile-card">
+          <div class="panel-head"><div><span class="eyebrow">PERSONAL DETAILS</span><h3>Basic information</h3></div></div>
+          <form id="detailsForm">
+            <label>Full name<input id="profileName" type="text" minlength="2" maxlength="60" autocomplete="name" required></label>
+            <label>Email address<input id="currentEmail" type="email" disabled></label>
+            <button class="btn btn-primary" type="submit" id="saveProfile">Save name</button>
+            <p class="form-message" id="detailsMessage" role="status" aria-live="polite"></p>
+          </form>
         </section>
-        <section class="panel profile-card"><div class="panel-head"><div><span class="eyebrow">EMAIL ADDRESS</span><h3>Change email</h3></div></div>
-          <form id="emailForm"><label>New email address<input id="newEmail" type="email" autocomplete="email" placeholder="new-address@example.com" required></label><label>Current password<input id="emailCurrentPassword" type="password" autocomplete="current-password" required></label><button class="btn btn-outline" type="submit">Send email change request</button><p class="form-message" id="emailMessage" role="status"></p><small class="muted">Supabase may ask you to confirm the new address (and, depending on project settings, the current address too).</small></form>
+        <section class="panel profile-card">
+          <div class="panel-head"><div><span class="eyebrow">EMAIL ADDRESS</span><h3>Change email</h3></div></div>
+          <form id="emailForm">
+            <label>New email address<input id="newEmail" type="email" autocomplete="email" placeholder="new-address@example.com" required></label>
+            <label>Current password<input id="emailCurrentPassword" type="password" autocomplete="current-password" required></label>
+            <button class="btn btn-outline" type="submit">Send email change request</button>
+            <p class="form-message" id="emailMessage" role="status" aria-live="polite"></p>
+            <small class="muted">Supabase may ask you to confirm the new address (and, depending on project settings, the current address too).</small>
+          </form>
         </section>
-        <section class="panel profile-card"><div class="panel-head"><div><span class="eyebrow">ACCOUNT SECURITY</span><h3>Change password</h3></div></div>
-          <form id="passwordForm"><label>Current password<input id="currentPassword" type="password" autocomplete="current-password" required></label><label>New password<input id="newPassword" type="password" minlength="8" autocomplete="new-password" required></label><label>Confirm new password<input id="confirmPassword" type="password" minlength="8" autocomplete="new-password" required></label><button class="btn btn-primary" type="submit">Update password</button><p class="form-message" id="passwordMessage" role="status"></p></form>
+        <section class="panel profile-card">
+          <div class="panel-head"><div><span class="eyebrow">ACCOUNT SECURITY</span><h3>Change password</h3></div></div>
+          <form id="passwordForm">
+            <label>Current password<input id="currentPassword" type="password" autocomplete="current-password" required></label>
+            <label>New password<input id="newPassword" type="password" minlength="8" autocomplete="new-password" required></label>
+            <label>Confirm new password<input id="confirmPassword" type="password" minlength="8" autocomplete="new-password" required></label>
+            <button class="btn btn-primary" type="submit">Update password</button>
+            <p class="form-message" id="passwordMessage" role="status" aria-live="polite"></p>
+          </form>
         </section>
-        <section class="panel profile-card danger-card"><div class="panel-head"><div><span class="eyebrow">DANGER ZONE</span><h3>Delete account</h3></div></div><p class="muted">Permanently delete your PULSE account and associated tasks, goals and focus records. This cannot be undone.</p><label>Current password<input id="deleteCurrentPassword" type="password" autocomplete="current-password" required></label><label>Type DELETE to confirm<input id="deleteConfirmation" type="text" autocomplete="off" placeholder="DELETE" required></label><button class="btn btn-danger" id="deleteAccount" type="button">Permanently delete account</button><p class="form-message" id="deleteMessage" role="status"></p></section>
+        <section class="panel profile-card danger-card">
+          <div class="panel-head"><div><span class="eyebrow">DANGER ZONE</span><h3>Delete account</h3></div></div>
+          <p class="muted">Permanently delete your PULSE account and associated tasks, goals and focus records. This cannot be undone.</p>
+          <label>Current password<input id="deleteCurrentPassword" type="password" autocomplete="current-password" required></label>
+          <label>Type DELETE to confirm<input id="deleteConfirmation" type="text" autocomplete="off" placeholder="DELETE" required></label>
+          <button class="btn btn-danger" id="deleteAccount" type="button">Permanently delete account</button>
+          <p class="form-message" id="deleteMessage" role="status" aria-live="polite"></p>
+        </section>
       </div>
-      <div class="profile-page-footer"><button class="btn btn-outline" id="profileSignOut" type="button">Sign out</button></div>
+      <div class="profile-page-footer">
+        <button class="btn btn-outline" id="profileSignOut" type="button">Sign out</button>
+      </div>
     </main>
   </div>
-  <div class="toast" id="toast" role="status"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="js/profile.js"></script>
 </body>
 </html>

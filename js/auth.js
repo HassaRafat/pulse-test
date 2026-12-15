@@ -29,6 +29,8 @@ function setMode(next) {
   loginTab.hidden = isUpdate;
   signupTab.classList.toggle('active', isSignup);
   loginTab.classList.toggle('active', isLogin);
+  signupTab.setAttribute('aria-selected', String(isSignup));
+  loginTab.setAttribute('aria-selected', String(isLogin));
   nameField.hidden = !isSignup;
   fullNameInput.required = isSignup;
   passwordField.hidden = isForgot;

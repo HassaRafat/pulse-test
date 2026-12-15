@@ -1,128 +1,237 @@
 import { supabase, configured } from './supabase.js';
+import { releaseDevice } from './device-cleanup.js';
 const $ = selector => document.querySelector(selector);
-let user = null, profile = null;
-function toast(message) { const el=$('#toast'); el.textContent=message; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),3000); }
-function setMessage(selector, message, isError=false) { const el=$(selector); el.textContent=message; el.classList.toggle('error-message',isError); }
-function setBusy(form, busy, buttonText) { const button=form.querySelector('button[type="submit"]'); button.disabled=busy; if (busy) { button.dataset.originalText=button.textContent; button.textContent=buttonText||'Please wait…'; } else { button.textContent=button.dataset.originalText||button.textContent; } }
-document.body.dataset.theme=localStorage.getItem('pulse-theme')||'dark';
-function renderProfile() {
-  const name=profile?.full_name || user.user_metadata?.full_name || user.email.split('@')[0];
-  $('#profileHeading').textContent=name;
-  $('#profileEmailLabel').textContent=user.email;
-  $('#profileName').value=name;
-  $('#currentEmail').value=user.email;
-  $('#avatarFallback').textContent=(name[0]||'P').toUpperCase();
+let user = null, profile = null, toastTimeout = null;
+
+function toast(message) {
+  const el = $('#toast');
+  if (!el) return;
+  clearTimeout(toastTimeout);
+  el.textContent = message;
+  el.classList.add('show');
+  toastTimeout = setTimeout(() => el.classList.remove('show'), 3000);
 }
+
+function setMessage(selector, message, isError = false) {
+  const el = $(selector);
+  el.textContent = message;
+  el.classList.toggle('error-message', isError);
+}
+
+function setBusy(form, busy, buttonText) {
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = busy;
+  if (busy) {
+    button.dataset.originalText = button.textContent;
+    button.textContent = buttonText || 'Please wait…';
+  } else {
+    button.textContent = button.dataset.originalText || button.textContent;
+  }
+}
+
+function getPreferredTheme() {
+  const saved = localStorage.getItem('pulse-theme');
+  if (saved === 'light' || saved === 'dark') return saved;
+  return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+}
+
+function applyTheme(theme) {
+  const safeTheme = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = safeTheme;
+  document.body.dataset.theme = safeTheme;
+  localStorage.setItem('pulse-theme', safeTheme);
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.content = safeTheme === 'light' ? '#f4f0e9' : '#17191c';
+}
+
+async function saveTheme(theme) {
+  applyTheme(theme);
+  if (!user || !configured) return;
+  const { error } = await supabase.from('profiles').update({ theme }).eq('id', user.id);
+  if (error) toast('Theme changed on this device, but could not be saved to your profile.');
+}
+
+applyTheme(getPreferredTheme());
+$('#themeToggle')?.addEventListener('click', () => {
+  saveTheme(document.body.dataset.theme === 'dark' ? 'light' : 'dark');
+});
+
+function renderProfile() {
+  const name = profile?.full_name || user.user_metadata?.full_name || user.email.split('@')[0];
+  $('#profileHeading').textContent = name;
+  $('#profileEmailLabel').textContent = user.email;
+  $('#profileName').value = name;
+  $('#currentEmail').value = user.email;
+  $('#avatarFallback').textContent = (name[0] || 'P').toUpperCase();
+}
+
 async function loadAvatar() {
   if (!profile?.avatar_path) return;
-  const {data,error}=await supabase.storage.from('profile-avatars').createSignedUrl(profile.avatar_path,3600);
-  if (error) { console.warn('Could not load profile photo:',error.message); return; }
-  $('#avatarPreview').src=data.signedUrl;
-  $('#avatarPreview').hidden=false;
-  $('#avatarFallback').hidden=true;
+  const { data, error } = await supabase.storage.from('profile-avatars').createSignedUrl(profile.avatar_path, 3600);
+  if (error) {
+    console.warn('Could not load profile photo:', error.message);
+    return;
+  }
+  $('#avatarPreview').src = data.signedUrl;
+  $('#avatarPreview').hidden = false;
+  $('#avatarFallback').hidden = true;
 }
+
 async function refreshProfile() {
-  const {data,error}=await supabase.from('profiles').select('*').eq('id',user.id).maybeSingle();
+  const { data, error } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
   if (error) throw error;
-  profile=data;
+  profile = data;
+  if (profile?.theme) applyTheme(profile.theme);
   renderProfile();
   await loadAvatar();
 }
+
 if (!configured) {
-  document.body.innerHTML='<main class="setup-screen"><h1>Connect Supabase</h1><p>Check js/config.js, then reload this page.</p><a class="btn btn-primary" href="index.html">Back to home</a></main>';
+  document.body.innerHTML = '<main class="setup-screen"><h1>Connect Supabase</h1><p>Check js/config.js, then reload this page.</p><a class="btn btn-primary" href="index.html">Back to home</a></main>';
 } else {
-  const {data:{session}}=await supabase.auth.getSession();
-  if (!session) location.href='auth.html?mode=login';
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) location.href = 'auth.html?mode=login';
   else {
-    user=session.user;
-    try { await refreshProfile(); }
-    catch (error) { toast(error.message||'Could not load your profile.'); }
+    user = session.user;
+    try {
+      await refreshProfile();
+    } catch (error) {
+      toast(error.message || 'Could not load your profile.');
+    }
   }
 }
 
-$('#detailsForm').addEventListener('submit',async event=>{
+$('#detailsForm')?.addEventListener('submit', async event => {
   event.preventDefault();
-  const name=$('#profileName').value.trim();
-  if(name.length<2 || name.length>60) return setMessage('#detailsMessage','Name must be between 2 and 60 characters.',true);
-  const form=event.currentTarget; setBusy(form,true,'Saving…'); setMessage('#detailsMessage','');
+  const name = $('#profileName').value.trim();
+  if (name.length < 2 || name.length > 60) return setMessage('#detailsMessage', 'Name must be between 2 and 60 characters.', true);
+  const form = event.currentTarget;
+  setBusy(form, true, 'Saving…');
+  setMessage('#detailsMessage', '');
   try {
-    const {error:authError}=await supabase.auth.updateUser({data:{full_name:name}});
-    if(authError) throw authError;
-    const {error:profileError}=await supabase.from('profiles').update({full_name:name}).eq('id',user.id);
-    if(profileError) throw profileError;
-    user=(await supabase.auth.getUser()).data.user;
-    await refreshProfile(); setMessage('#detailsMessage','Your name has been updated.');
-  } catch(error) { setMessage('#detailsMessage',error.message||'Could not save your name.',true); }
-  finally { setBusy(form,false); }
-});
-
-$('#avatarFile').addEventListener('change',async event=>{
-  const file=event.target.files?.[0]; if(!file)return;
-  if(!['image/jpeg','image/png','image/webp'].includes(file.type)) { toast('Choose a JPG, PNG or WebP image.'); event.target.value=''; return; }
-  if(file.size>2*1024*1024) { toast('Image must be 2 MB or smaller.'); event.target.value=''; return; }
-  const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
-  const path=`${user.id}/${crypto.randomUUID()}.${ext}`;
-  toast('Uploading profile photo…');
-  try {
-    const {error:uploadError}=await supabase.storage.from('profile-avatars').upload(path,file,{upsert:false,contentType:file.type});
-    if(uploadError) throw uploadError;
-    const oldPath=profile?.avatar_path;
-    const {error:updateError}=await supabase.from('profiles').update({avatar_path:path}).eq('id',user.id);
-    if(updateError) { await supabase.storage.from('profile-avatars').remove([path]); throw updateError; }
-    profile.avatar_path=path;
-    await loadAvatar();
-    if(oldPath) await supabase.storage.from('profile-avatars').remove([oldPath]);
-    toast('Profile photo updated.');
-  } catch(error) { toast(error.message||'Photo upload failed. Check Storage setup.'); }
-  finally { event.target.value=''; }
-});
-
-$('#emailForm').addEventListener('submit',async event=>{
-  event.preventDefault(); const form=event.currentTarget; const newEmail=$('#newEmail').value.trim().toLowerCase(); const currentPassword=$('#emailCurrentPassword').value;
-  if(newEmail===user.email.toLowerCase()) return setMessage('#emailMessage','Enter an email address different from your current one.',true);
-  setBusy(form,true,'Sending…'); setMessage('#emailMessage','');
-  try {
-    const {error:verifyError}=await supabase.auth.signInWithPassword({email:user.email,password:currentPassword});
-    if(verifyError) throw new Error('Current password is incorrect.');
-    const {error}=await supabase.auth.updateUser({email:newEmail},{emailRedirectTo:new URL('profile.html',location.href).href});
-    if(error) throw error;
-    setMessage('#emailMessage','Email change requested. Check your inbox and follow the confirmation link(s) from Supabase.');
-    $('#emailForm').reset();
-  } catch(error) { setMessage('#emailMessage',error.message||'Could not request email change.',true); }
-  finally { setBusy(form,false); }
-});
-
-$('#passwordForm').addEventListener('submit',async event=>{
-  event.preventDefault(); const form=event.currentTarget; const current=$('#currentPassword').value; const next=$('#newPassword').value; const confirm=$('#confirmPassword').value;
-  if(next.length<8) return setMessage('#passwordMessage','New password must be at least 8 characters.',true);
-  if(next!==confirm) return setMessage('#passwordMessage','The new passwords do not match.',true);
-  if(next===current) return setMessage('#passwordMessage','Choose a password different from your current one.',true);
-  setBusy(form,true,'Updating…'); setMessage('#passwordMessage','');
-  try {
-    const {error:verifyError}=await supabase.auth.signInWithPassword({email:user.email,password:current});
-    if(verifyError) throw new Error('Current password is incorrect.');
-    const {error}=await supabase.auth.updateUser({password:next});
-    if(error) throw error;
-    $('#passwordForm').reset(); setMessage('#passwordMessage','Password updated successfully.');
-  } catch(error) { setMessage('#passwordMessage',error.message||'Could not update password.',true); }
-  finally { setBusy(form,false); }
-});
-
-$('#deleteAccount').addEventListener('click',async()=>{
-  if($('#deleteConfirmation').value.trim()!=='DELETE') return setMessage('#deleteMessage','Type DELETE exactly to confirm.',true);
-  const currentPassword=$('#deleteCurrentPassword').value;
-  if(!currentPassword) return setMessage('#deleteMessage','Enter your current password to continue.',true);
-  const button=$('#deleteAccount'); button.disabled=true; button.textContent='Deleting…';
-  try {
-    const {error:verifyError}=await supabase.auth.signInWithPassword({email:user.email,password:currentPassword});
-    if(verifyError) throw new Error('Current password is incorrect.');
-    const {data,error}=await supabase.functions.invoke('delete-account');
-    if(error) throw error;
-    if(data?.error) throw new Error(data.error);
-    await supabase.auth.signOut(); location.href='index.html';
-  } catch(error) {
-    setMessage('#deleteMessage',`${error.message||'Account deletion is not available yet.'} Make sure the delete-account Edge Function has been deployed.`,true);
-    button.disabled=false; button.textContent='Permanently delete account';
+    const { error: authError } = await supabase.auth.updateUser({ data: { full_name: name } });
+    if (authError) throw authError;
+    const { error: profileError } = await supabase.from('profiles').update({ full_name: name }).eq('id', user.id);
+    if (profileError) throw profileError;
+    user = (await supabase.auth.getUser()).data.user;
+    await refreshProfile();
+    setMessage('#detailsMessage', 'Your name has been updated.');
+  } catch (error) {
+    setMessage('#detailsMessage', error.message || 'Could not save your name.', true);
+  } finally {
+    setBusy(form, false);
   }
 });
-$('#profileSignOut').addEventListener('click',async()=>{await supabase.auth.signOut();location.href='index.html';});
+
+$('#avatarFile')?.addEventListener('change', async event => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    toast('Choose a JPG, PNG or WebP image.');
+    event.target.value = '';
+    return;
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    toast('Image must be 2 MB or smaller.');
+    event.target.value = '';
+    return;
+  }
+  const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+  const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
+  toast('Uploading profile photo…');
+  try {
+    const { error: uploadError } = await supabase.storage.from('profile-avatars').upload(path, file, { upsert: false, contentType: file.type });
+    if (uploadError) throw uploadError;
+    const oldPath = profile?.avatar_path;
+    const { error: updateError } = await supabase.from('profiles').update({ avatar_path: path }).eq('id', user.id);
+    if (updateError) {
+      await supabase.storage.from('profile-avatars').remove([path]);
+      throw updateError;
+    }
+    if (profile) profile.avatar_path = path;
+    else profile = { avatar_path: path };
+    await loadAvatar();
+    if (oldPath) await supabase.storage.from('profile-avatars').remove([oldPath]);
+    toast('Profile photo updated.');
+  } catch (error) {
+    toast(error.message || 'Photo upload failed. Check Storage setup.');
+  } finally {
+    event.target.value = '';
+  }
+});
+
+$('#emailForm')?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const newEmail = $('#newEmail').value.trim().toLowerCase();
+  const currentPassword = $('#emailCurrentPassword').value;
+  if (newEmail === user.email.toLowerCase()) return setMessage('#emailMessage', 'Enter an email address different from your current one.', true);
+  setBusy(form, true, 'Sending…');
+  setMessage('#emailMessage', '');
+  try {
+    const { error: verifyError } = await supabase.auth.signInWithPassword({ email: user.email, password: currentPassword });
+    if (verifyError) throw new Error('Current password is incorrect.');
+    const { error } = await supabase.auth.updateUser({ email: newEmail }, { emailRedirectTo: new URL('profile.html', location.href).href });
+    if (error) throw error;
+    setMessage('#emailMessage', 'Email change requested. Check your inbox and follow the confirmation link(s) from Supabase.');
+    $('#emailForm').reset();
+  } catch (error) {
+    setMessage('#emailMessage', error.message || 'Could not request email change.', true);
+  } finally {
+    setBusy(form, false);
+  }
+});
+
+$('#passwordForm')?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const current = $('#currentPassword').value;
+  const next = $('#newPassword').value;
+  const confirm = $('#confirmPassword').value;
+  if (next.length < 8) return setMessage('#passwordMessage', 'New password must be at least 8 characters.', true);
+  if (next !== confirm) return setMessage('#passwordMessage', 'The new passwords do not match.', true);
+  if (next === current) return setMessage('#passwordMessage', 'Choose a password different from your current one.', true);
+  setBusy(form, true, 'Updating…');
+  setMessage('#passwordMessage', '');
+  try {
+    const { error: verifyError } = await supabase.auth.signInWithPassword({ email: user.email, password: current });
+    if (verifyError) throw new Error('Current password is incorrect.');
+    const { error } = await supabase.auth.updateUser({ password: next });
+    if (error) throw error;
+    $('#passwordForm').reset();
+    setMessage('#passwordMessage', 'Password updated successfully.');
+  } catch (error) {
+    setMessage('#passwordMessage', error.message || 'Could not update password.', true);
+  } finally {
+    setBusy(form, false);
+  }
+});
+
+$('#deleteAccount')?.addEventListener('click', async () => {
+  if ($('#deleteConfirmation').value.trim() !== 'DELETE') return setMessage('#deleteMessage', 'Type DELETE exactly to confirm.', true);
+  const currentPassword = $('#deleteCurrentPassword').value;
+  if (!currentPassword) return setMessage('#deleteMessage', 'Enter your current password to continue.', true);
+  const button = $('#deleteAccount');
+  button.disabled = true;
+  button.textContent = 'Deleting…';
+  try {
+    const { error: verifyError } = await supabase.auth.signInWithPassword({ email: user.email, password: currentPassword });
+    if (verifyError) throw new Error('Current password is incorrect.');
+    const { data, error } = await supabase.functions.invoke('delete-account');
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+    await releaseDevice(supabase, null);
+    await supabase.auth.signOut();
+    location.href = 'index.html';
+  } catch (error) {
+    setMessage('#deleteMessage', `${error.message || 'Account deletion is not available yet.'} Make sure the delete-account Edge Function has been deployed.`, true);
+    button.disabled = false;
+    button.textContent = 'Permanently delete account';
+  }
+});
+
+$('#profileSignOut')?.addEventListener('click', async () => {
+  await releaseDevice(supabase, user?.id);
+  await supabase.auth.signOut();
+  location.href = 'index.html';
+});
