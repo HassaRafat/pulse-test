@@ -44,18 +44,47 @@ function applyTheme(theme) {
   if (metaTheme) metaTheme.content = safeTheme === 'light' ? '#f4f0e9' : '#17191c';
 }
 
-function applyThemeAnimated(theme) {
+function applyThemeAnimated(theme, sourceEl = null) {
   const safeTheme = theme === 'light' ? 'light' : 'dark';
   const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  if (!prefersReduced && typeof document.startViewTransition === 'function' && document.body.dataset.theme !== safeTheme) {
-    document.startViewTransition(() => applyTheme(safeTheme));
-  } else {
+  const current = document.documentElement.dataset.theme || document.body.dataset.theme;
+  if (prefersReduced || typeof document.startViewTransition !== 'function' || current === safeTheme) {
     applyTheme(safeTheme);
+    return;
   }
+
+  let x = window.innerWidth;
+  let y = 0;
+  if (sourceEl && typeof sourceEl.getBoundingClientRect === 'function') {
+    const r = sourceEl.getBoundingClientRect();
+    x = r.left + r.width / 2;
+    y = r.top + r.height / 2;
+  }
+  const endRadius = Math.hypot(
+    Math.max(x, window.innerWidth - x),
+    Math.max(y, window.innerHeight - y)
+  );
+
+  const transition = document.startViewTransition(() => applyTheme(safeTheme));
+  transition.ready.then(() => {
+    document.documentElement.animate(
+      {
+        clipPath: [
+          `circle(0px at ${x}px ${y}px)`,
+          `circle(${endRadius}px at ${x}px ${y}px)`
+        ]
+      },
+      {
+        duration: 460,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        pseudoElement: '::view-transition-new(root)'
+      }
+    );
+  }).catch(() => {});
 }
 
-async function saveTheme(theme) {
-  applyThemeAnimated(theme);
+async function saveTheme(theme, sourceEl = null) {
+  applyThemeAnimated(theme, sourceEl);
   if (!user || !configured) return;
   const { error } = await supabase.from('profiles').update({ theme }).eq('id', user.id);
   if (error) toast('Theme changed on this device, but could not be saved to your profile.');

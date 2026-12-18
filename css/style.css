@@ -4432,8 +4432,16 @@ select:focus-visible {
 /* 01. Smooth Animated Theme Switching (View Transitions API + fallback) */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 0.28s;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
 }
 
 /* 02. Smooth Progress Transitions */
