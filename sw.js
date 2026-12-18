@@ -1,4 +1,4 @@
-const STATIC_CACHE = 'pulse-static-v2';
+const STATIC_CACHE = 'pulse-static-v3';
 const STATIC_ASSETS = [
   './css/style.css',
   './icons/icon-192.png',

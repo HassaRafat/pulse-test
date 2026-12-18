@@ -59,7 +59,7 @@ Do not open the HTML file directly with `file://` because ES modules and authent
 This update is designed to use the existing PULSE tables and user data. Do not rerun `supabase/schema.sql` as part of this update; no schema change is required for the features in this release. Keep your existing `js/config.js` values in your private working copy.
 
 ## Before public launch
-- Replace the placeholder contact email (`hello@pulse.example`).
+- Replace the placeholder contact email (`pulse.productivity.support@gmail.com`).
 - Review Privacy Policy and Terms with the actual hosting, data retention, support, and legal requirements.
 - Test auth confirmation and redirect settings on the final domain.
 - Add more advanced calendar/event editing if needed.

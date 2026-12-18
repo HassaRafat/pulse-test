@@ -4426,3 +4426,158 @@ select:focus-visible {
 .push-pref-item small {
   font-size: 11px;
 }
+
+
+/* === PULSE 2.6 Pre-Launch Microinteractions === */
+/* 01. Smooth Animated Theme Switching (View Transitions API + fallback) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.28s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 02. Smooth Progress Transitions */
+@property --progress {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.progress-ring {
+  transition: --progress 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.goal-progress-line span,
+.analytics-bar-track span,
+.goal-bar-fill,
+.priority-bar-fill,
+.week-bar-fill {
+  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1), height 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 03. Skeleton-to-Content Loading State */
+@keyframes pulseShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.app-content.is-loading {
+  opacity: 1;
+}
+
+.app-content.is-loading .stat-card strong,
+.app-content.is-loading .today-panel .task-list,
+.app-content.is-loading .goal-preview,
+.app-content.is-loading .activity-list,
+.app-content.is-loading .week-bars {
+  position: relative;
+  color: transparent !important;
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    var(--bg-track) 25%,
+    var(--bg-elevated-2) 50%,
+    var(--bg-track) 75%
+  );
+  background-size: 200% 100%;
+  animation: pulseShimmer 1.3s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.app-content.is-loading .stat-card strong {
+  display: inline-block;
+  min-width: 48px;
+  min-height: 28px;
+}
+
+.app-content.is-loading .today-panel .task-list,
+.app-content.is-loading .goal-preview,
+.app-content.is-loading .activity-list {
+  min-height: 88px;
+}
+
+.app-content.is-loading .week-bars {
+  min-height: 64px;
+}
+
+.app-content.is-loading .empty-state {
+  visibility: hidden;
+}
+
+/* 04. Real-Time Inline Input Feedback */
+.field-feedback {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--muted);
+  min-height: 14px;
+  transition: color 0.18s ease;
+}
+
+.field-feedback.is-valid {
+  color: var(--success-text);
+}
+
+.field-feedback.is-warn {
+  color: var(--warning-text);
+}
+
+.field-feedback.is-error {
+  color: var(--danger-text);
+}
+
+input.input-valid,
+textarea.input-valid {
+  border-color: var(--sage-text) !important;
+}
+
+input.input-error,
+textarea.input-error {
+  border-color: var(--danger-border) !important;
+}
+
+/* 11. Animated Empty-State Transitions */
+@keyframes emptyReveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.empty-state {
+  animation: emptyReveal 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.empty-state > span {
+  transition: transform 0.25s ease;
+}
+
+.empty-state:hover > span {
+  transform: scale(1.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-ring,
+  .goal-progress-line span,
+  .analytics-bar-track span,
+  .goal-bar-fill,
+  .priority-bar-fill,
+  .week-bar-fill,
+  .empty-state,
+  .app-content.is-loading .stat-card strong,
+  .app-content.is-loading .today-panel .task-list,
+  .app-content.is-loading .goal-preview,
+  .app-content.is-loading .activity-list,
+  .app-content.is-loading .week-bars {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -44,8 +44,18 @@ function applyTheme(theme) {
   if (metaTheme) metaTheme.content = safeTheme === 'light' ? '#f4f0e9' : '#17191c';
 }
 
+function applyThemeAnimated(theme) {
+  const safeTheme = theme === 'light' ? 'light' : 'dark';
+  const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (!prefersReduced && typeof document.startViewTransition === 'function' && document.body.dataset.theme !== safeTheme) {
+    document.startViewTransition(() => applyTheme(safeTheme));
+  } else {
+    applyTheme(safeTheme);
+  }
+}
+
 async function saveTheme(theme) {
-  applyTheme(theme);
+  applyThemeAnimated(theme);
   if (!user || !configured) return;
   const { error } = await supabase.from('profiles').update({ theme }).eq('id', user.id);
   if (error) toast('Theme changed on this device, but could not be saved to your profile.');
@@ -235,3 +245,81 @@ $('#profileSignOut')?.addEventListener('click', async () => {
   await supabase.auth.signOut();
   location.href = 'index.html';
 });
+
+
+// Inline real-time profile feedback
+(function () {
+  const nameInput = document.getElementById('profileName');
+  if (nameInput) {
+    const meta = document.createElement('span');
+    meta.className = 'field-feedback';
+    meta.setAttribute('aria-live', 'polite');
+    nameInput.insertAdjacentElement('afterend', meta);
+    const updateName = () => {
+      const len = nameInput.value.trim().length;
+      const rawLen = nameInput.value.length;
+      meta.classList.remove('is-valid', 'is-warn', 'is-error');
+      nameInput.classList.remove('input-valid', 'input-error');
+      if (!len) { meta.textContent = '2–60 characters'; return; }
+      if (len < 2) {
+        meta.classList.add('is-error');
+        nameInput.classList.add('input-error');
+        meta.textContent = 'At least 2 characters';
+      } else if (rawLen >= 52) {
+        meta.classList.add('is-warn');
+        meta.textContent = (60 - rawLen) + ' chars left · ' + rawLen + '/60';
+      } else {
+        meta.classList.add('is-valid');
+        nameInput.classList.add('input-valid');
+        meta.textContent = rawLen + '/60';
+      }
+    };
+    nameInput.addEventListener('input', updateName);
+    updateName();
+  }
+
+  const pwInput = document.getElementById('newPassword');
+  const confirmInput = document.getElementById('confirmPassword');
+  if (pwInput && confirmInput) {
+    const pwMeta = document.createElement('span');
+    pwMeta.className = 'field-feedback';
+    pwInput.insertAdjacentElement('afterend', pwMeta);
+
+    const confirmMeta = document.createElement('span');
+    confirmMeta.className = 'field-feedback';
+    confirmInput.insertAdjacentElement('afterend', confirmMeta);
+
+    const updatePw = () => {
+      const v = pwInput.value;
+      pwMeta.classList.remove('is-valid', 'is-warn', 'is-error');
+      pwInput.classList.remove('input-valid', 'input-error');
+      if (!v) { pwMeta.textContent = 'Minimum 8 characters'; }
+      else if (v.length < 8) {
+        pwMeta.classList.add('is-error');
+        pwInput.classList.add('input-error');
+        pwMeta.textContent = (8 - v.length) + ' more characters needed';
+      } else {
+        pwMeta.classList.add('is-valid');
+        pwInput.classList.add('input-valid');
+        pwMeta.textContent = 'Strong enough length';
+      }
+
+      const c = confirmInput.value;
+      confirmMeta.classList.remove('is-valid', 'is-error');
+      confirmInput.classList.remove('input-valid', 'input-error');
+      if (!c) { confirmMeta.textContent = ''; }
+      else if (c !== v) {
+        confirmMeta.classList.add('is-error');
+        confirmInput.classList.add('input-error');
+        confirmMeta.textContent = 'Passwords do not match';
+      } else {
+        confirmMeta.classList.add('is-valid');
+        confirmInput.classList.add('input-valid');
+        confirmMeta.textContent = 'Passwords match';
+      }
+    };
+    pwInput.addEventListener('input', updatePw);
+    confirmInput.addEventListener('input', updatePw);
+    updatePw();
+  }
+})();

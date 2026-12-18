@@ -118,8 +118,18 @@ function applyTheme(theme) {
   $$('button[data-theme]').forEach(b => b.classList.toggle('selected', b.dataset.theme === safeTheme));
 }
 
+function applyThemeAnimated(theme) {
+  const safeTheme = theme === 'light' ? 'light' : 'dark';
+  const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (!prefersReduced && typeof document.startViewTransition === 'function' && document.body.dataset.theme !== safeTheme) {
+    document.startViewTransition(() => applyTheme(safeTheme));
+  } else {
+    applyTheme(safeTheme);
+  }
+}
+
 async function saveTheme(theme) {
-  applyTheme(theme);
+  applyThemeAnimated(theme);
   if (!user || !configured) return;
   const { error } = await supabase.from('profiles').update({ theme }).eq('id', user.id);
   if (error) toast('Theme changed on this device, but could not be saved to your profile.');
@@ -1221,3 +1231,44 @@ if (!configured) {
     }
   }
 }
+
+
+// Inline real-time input feedback
+function attachCharFeedback(inputEl, maxLen, hintText) {
+  if (!inputEl) return;
+  const meta = document.createElement('span');
+  meta.className = 'field-feedback';
+  meta.setAttribute('aria-live', 'polite');
+  inputEl.insertAdjacentElement('afterend', meta);
+
+  const update = () => {
+    const len = inputEl.value.trim().length;
+    const rawLen = inputEl.value.length;
+    meta.classList.remove('is-valid', 'is-warn', 'is-error');
+    inputEl.classList.remove('input-valid', 'input-error');
+
+    if (!len) {
+      meta.textContent = hintText;
+      return;
+    }
+    if (len < 2) {
+      meta.classList.add('is-error');
+      inputEl.classList.add('input-error');
+      meta.textContent = 'At least 2 characters · ' + rawLen + '/' + maxLen;
+    } else if (rawLen >= maxLen - 10) {
+      meta.classList.add('is-warn');
+      meta.textContent = (maxLen - rawLen) + ' chars left · ' + rawLen + '/' + maxLen;
+    } else {
+      meta.classList.add('is-valid');
+      inputEl.classList.add('input-valid');
+      meta.textContent = 'Looks good · ' + rawLen + '/' + maxLen;
+    }
+  };
+
+  inputEl.addEventListener('input', update);
+  inputEl.closest('form')?.addEventListener('reset', () => requestAnimationFrame(update));
+  update();
+}
+
+attachCharFeedback($('#taskTitle'), 120, 'Keep it short and actionable');
+attachCharFeedback($('#goalTitle'), 100, 'State the outcome clearly');
